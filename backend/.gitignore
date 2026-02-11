@@ -1,0 +1,26 @@
+# Binaries
+*.exe
+*.test
+*.out
+*.app
+bin/
+
+# Environment Variables
+.env
+.env.*
+!.env.example
+
+# IDEs
+.vscode/
+.idea/
+*.iml
+
+# OS specific
+.DS_Store
+Thumbs.db
+
+# Dependencies
+vendor/
+
+# Temporary logs
+*.log
