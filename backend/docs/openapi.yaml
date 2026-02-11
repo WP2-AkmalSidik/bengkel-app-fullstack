@@ -1,0 +1,942 @@
+openapi: "3.0.3"
+info:
+  title: Bengkel API
+  description: |
+    Production-grade REST API for Workshop Management System (Sistem Bengkel).
+
+    ## Features
+    - 🚗 Vehicle registration & tracking
+    - 🔧 Service record management with odometer validation
+    - 👨‍🔧 Mechanic management
+    - 🏪 Dealer/branch management  
+    - 📊 Real-time dashboard statistics
+
+    ## Business Rules
+    - Odometer readings cannot decrease between service records
+    - Vehicle health status auto-updates based on latest service record
+    - All entities support soft delete
+
+    ## Authentication
+    _Coming soon — JWT-based authentication_
+  version: "1.0.0"
+  contact:
+    name: API Support
+    email: support@bengkel.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:8080
+    description: Local development
+
+tags:
+  - name: dealers
+    description: Dealer/branch management
+  - name: mechanics
+    description: Mechanic management
+  - name: vehicles
+    description: Vehicle registration & tracking
+  - name: service-records
+    description: Service record management
+  - name: dashboard
+    description: Real-time dashboard statistics
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: bengkel-api
+
+  # ───── DEALERS ─────────────────────────────────
+  /api/v1/dealers:
+    get:
+      tags: [dealers]
+      summary: List dealers
+      operationId: listDealers
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PerPageParam"
+        - $ref: "#/components/parameters/SearchParam"
+      responses:
+        "200":
+          description: Paginated list of dealers
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Dealer"
+                      meta:
+                        $ref: "#/components/schemas/Meta"
+    post:
+      tags: [dealers]
+      summary: Create a new dealer
+      operationId: createDealer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDealerRequest"
+      responses:
+        "201":
+          description: Dealer created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/Dealer"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/dealers/{id}:
+    get:
+      tags: [dealers]
+      summary: Get dealer by ID
+      operationId: getDealerById
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Dealer details
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/Dealer"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [dealers]
+      summary: Update dealer
+      operationId: updateDealer
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDealerRequest"
+      responses:
+        "200":
+          description: Dealer updated
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [dealers]
+      summary: Delete dealer (soft delete)
+      operationId: deleteDealer
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Dealer deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ───── MECHANICS ───────────────────────────────
+  /api/v1/mechanics:
+    get:
+      tags: [mechanics]
+      summary: List mechanics
+      operationId: listMechanics
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PerPageParam"
+        - $ref: "#/components/parameters/SearchParam"
+      responses:
+        "200":
+          description: Paginated list of mechanics
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Mechanic"
+                      meta:
+                        $ref: "#/components/schemas/Meta"
+    post:
+      tags: [mechanics]
+      summary: Create a new mechanic
+      operationId: createMechanic
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMechanicRequest"
+      responses:
+        "201":
+          description: Mechanic created
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/mechanics/{id}:
+    get:
+      tags: [mechanics]
+      summary: Get mechanic by ID
+      operationId: getMechanicById
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Mechanic details
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [mechanics]
+      summary: Update mechanic
+      operationId: updateMechanic
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMechanicRequest"
+      responses:
+        "200":
+          description: Mechanic updated
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [mechanics]
+      summary: Delete mechanic (soft delete)
+      operationId: deleteMechanic
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Mechanic deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ───── VEHICLES ────────────────────────────────
+  /api/v1/vehicles:
+    get:
+      tags: [vehicles]
+      summary: List vehicles
+      operationId: listVehicles
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PerPageParam"
+        - $ref: "#/components/parameters/SearchParam"
+      responses:
+        "200":
+          description: Paginated list of vehicles
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Vehicle"
+                      meta:
+                        $ref: "#/components/schemas/Meta"
+    post:
+      tags: [vehicles]
+      summary: Register a new vehicle
+      operationId: createVehicle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVehicleRequest"
+      responses:
+        "201":
+          description: Vehicle created
+        "409":
+          description: Vehicle with this plate number already exists
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /api/v1/vehicles/{id}:
+    get:
+      tags: [vehicles]
+      summary: Get vehicle by ID
+      operationId: getVehicleById
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Vehicle details including health status
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/Vehicle"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [vehicles]
+      summary: Update vehicle
+      operationId: updateVehicle
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateVehicleRequest"
+      responses:
+        "200":
+          description: Vehicle updated
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [vehicles]
+      summary: Delete vehicle (soft delete)
+      operationId: deleteVehicle
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Vehicle deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/vehicles/{vehicleId}/service-records:
+    get:
+      tags: [service-records]
+      summary: List service records for a vehicle
+      operationId: listServiceRecordsByVehicle
+      parameters:
+        - name: vehicleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PerPageParam"
+      responses:
+        "200":
+          description: Service history for the vehicle
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/ServiceRecord"
+                      meta:
+                        $ref: "#/components/schemas/Meta"
+
+  # ───── SERVICE RECORDS ─────────────────────────
+  /api/v1/service-records:
+    get:
+      tags: [service-records]
+      summary: List all service records
+      operationId: listServiceRecords
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PerPageParam"
+      responses:
+        "200":
+          description: Paginated list of service records
+    post:
+      tags: [service-records]
+      summary: Create a new service record
+      description: |
+        Creates a new service record. **Business rules applied:**
+        - Vehicle must exist
+        - Mechanic must exist
+        - Dealer must exist
+        - ⚠️ Odometer reading must be >= vehicle's last_odometer (cannot go backwards)
+        - Vehicle health_status is automatically updated
+      operationId: createServiceRecord
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateServiceRecordRequest"
+      responses:
+        "201":
+          description: Service record created
+        "422":
+          description: |
+            Validation error. Common causes:
+            - Odometer value less than previous reading
+            - Invalid service_type  
+            - Missing required fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/service-records/{id}:
+    get:
+      tags: [service-records]
+      summary: Get service record by ID
+      operationId: getServiceRecordById
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Service record with vehicle, mechanic, and dealer info
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [service-records]
+      summary: Update service record
+      operationId: updateServiceRecord
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateServiceRecordRequest"
+      responses:
+        "200":
+          description: Service record updated
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [service-records]
+      summary: Delete service record (soft delete)
+      operationId: deleteServiceRecord
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "200":
+          description: Service record deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ───── DASHBOARD ───────────────────────────────
+  /api/v1/dashboard/stats:
+    get:
+      tags: [dashboard]
+      summary: Get dashboard statistics
+      description: Returns real-time aggregated statistics for the frontend dashboard (Next.js)
+      operationId: getDashboardStats
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/DashboardStats"
+
+components:
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PageParam:
+      name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+        minimum: 1
+    PerPageParam:
+      name: per_page
+      in: query
+      schema:
+        type: integer
+        default: 10
+        minimum: 1
+        maximum: 100
+    SearchParam:
+      name: search
+      in: query
+      schema:
+        type: string
+
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ValidationError:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+  schemas:
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+        data: {}
+        meta:
+          $ref: "#/components/schemas/Meta"
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+            detail:
+              type: string
+
+    Meta:
+      type: object
+      properties:
+        page:
+          type: integer
+        per_page:
+          type: integer
+        total:
+          type: integer
+        total_pages:
+          type: integer
+
+    # ── Request Schemas ──
+    CreateDealerRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 255
+          example: "Bengkel Jaya Motor"
+        address:
+          type: string
+          example: "Jl. Raya Bogor No. 123"
+        phone:
+          type: string
+          example: "021-8765432"
+        email:
+          type: string
+          format: email
+          example: "jayamotor@bengkel.com"
+
+    UpdateDealerRequest:
+      type: object
+      required: [name, is_active]
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+          format: email
+        is_active:
+          type: boolean
+
+    CreateMechanicRequest:
+      type: object
+      required: [dealer_id, name]
+      properties:
+        dealer_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "Ahmad Supriadi"
+        phone:
+          type: string
+          example: "08123456789"
+        specialization:
+          type: string
+          example: "engine"
+
+    UpdateMechanicRequest:
+      type: object
+      required: [dealer_id, name, is_active]
+      properties:
+        dealer_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+        specialization:
+          type: string
+        is_active:
+          type: boolean
+
+    CreateVehicleRequest:
+      type: object
+      required: [dealer_id, plate_number, brand, model, year]
+      properties:
+        dealer_id:
+          type: string
+          format: uuid
+        plate_number:
+          type: string
+          example: "B 1234 XYZ"
+        brand:
+          type: string
+          example: "Toyota"
+        model:
+          type: string
+          example: "Avanza"
+        year:
+          type: integer
+          example: 2023
+        color:
+          type: string
+          example: "Silver"
+        vin:
+          type: string
+          example: "MHFAA8GS4P0123456"
+
+    UpdateVehicleRequest:
+      type: object
+      required: [dealer_id, plate_number, brand, model, year]
+      properties:
+        dealer_id:
+          type: string
+          format: uuid
+        plate_number:
+          type: string
+        brand:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+        color:
+          type: string
+        vin:
+          type: string
+
+    CreateServiceRecordRequest:
+      type: object
+      required: [vehicle_id, mechanic_id, dealer_id, odometer, service_type, service_date]
+      properties:
+        vehicle_id:
+          type: string
+          format: uuid
+        mechanic_id:
+          type: string
+          format: uuid
+        dealer_id:
+          type: string
+          format: uuid
+        odometer:
+          type: integer
+          minimum: 0
+          description: "⚠️ Must be >= vehicle's current last_odometer"
+          example: 15000
+        service_type:
+          type: string
+          enum: [routine, repair, inspection, emergency, overhaul]
+          example: "routine"
+        description:
+          type: string
+          example: "Regular oil change and filter replacement"
+        parts_used:
+          type: object
+          example: [{"name": "Oil Filter", "qty": 1}, {"name": "Engine Oil 5W-30", "qty": 4}]
+        cost:
+          type: number
+          format: double
+          example: 350000
+        service_date:
+          type: string
+          format: date
+          example: "2024-01-15"
+        notes:
+          type: string
+
+    UpdateServiceRecordRequest:
+      type: object
+      required: [mechanic_id, odometer, service_type, status, service_date]
+      properties:
+        mechanic_id:
+          type: string
+          format: uuid
+        odometer:
+          type: integer
+          minimum: 0
+        service_type:
+          type: string
+          enum: [routine, repair, inspection, emergency, overhaul]
+        description:
+          type: string
+        parts_used:
+          type: object
+        cost:
+          type: number
+          format: double
+        status:
+          type: string
+          enum: [pending, in_progress, completed, cancelled]
+        service_date:
+          type: string
+          format: date
+        notes:
+          type: string
+
+    # ── Response Schemas ──
+    Dealer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Mechanic:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        dealer_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+        specialization:
+          type: string
+        is_active:
+          type: boolean
+        dealer_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Vehicle:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        dealer_id:
+          type: string
+          format: uuid
+        plate_number:
+          type: string
+        brand:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+        color:
+          type: string
+        vin:
+          type: string
+        last_odometer:
+          type: integer
+          description: Cached latest odometer reading
+        health_status:
+          type: string
+          enum: [healthy, needs_service, in_service, critical]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ServiceRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        vehicle_id:
+          type: string
+          format: uuid
+        mechanic_id:
+          type: string
+          format: uuid
+        dealer_id:
+          type: string
+          format: uuid
+        odometer:
+          type: integer
+        service_type:
+          type: string
+        description:
+          type: string
+        parts_used:
+          type: object
+        cost:
+          type: number
+          format: double
+        status:
+          type: string
+        service_date:
+          type: string
+          format: date
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        notes:
+          type: string
+        vehicle_info:
+          type: string
+          description: "Formatted: Brand Model (PlateNumber)"
+        mechanic_name:
+          type: string
+        dealer_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    DashboardStats:
+      type: object
+      properties:
+        total_vehicles:
+          type: integer
+        total_mechanics:
+          type: integer
+        total_service_records:
+          type: integer
+        total_dealers:
+          type: integer
+        vehicles_by_status:
+          type: object
+          additionalProperties:
+            type: integer
+          example:
+            healthy: 45
+            needs_service: 12
+            in_service: 5
+            critical: 2
+        services_by_status:
+          type: object
+          additionalProperties:
+            type: integer
+          example:
+            pending: 8
+            in_progress: 3
+            completed: 150
+        monthly_services:
+          type: array
+          items:
+            type: object
+            properties:
+              month:
+                type: string
+                example: "2024-01"
+              count:
+                type: integer
+        top_mechanics:
+          type: array
+          items:
+            type: object
+            properties:
+              mechanic_id:
+                type: string
+                format: uuid
+              mechanic_name:
+                type: string
+              total_jobs:
+                type: integer
+        monthly_revenue:
+          type: array
+          items:
+            type: object
+            properties:
+              month:
+                type: string
+              revenue:
+                type: number
+                format: double
